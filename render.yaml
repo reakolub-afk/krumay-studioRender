@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: krumay-studio
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STUDENT_SHEET_CSV_URL
+        sync: false
+      - key: STUDENT_SHEET_WEBHOOK_URL
+        sync: false
+      - key: ADMIN_MASTER_CODE
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: HISTORY_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
