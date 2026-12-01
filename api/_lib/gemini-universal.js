@@ -110,15 +110,10 @@ export const CASCADE_ORDERS = {
   "gemini-3.5-flash-lite": [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-4-hydrogen",
-    "gemini-3.8-flash",
   ],
   "gemini-3.1-flash-lite": [
     "gemini-3.1-flash-lite",
     "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-3.6-flash",
   ],
   "gemini-3.8-flash": [
     "gemini-3.8-flash",
@@ -707,7 +702,10 @@ export async function executeGenerateWithProvider({
     // หากส่ง serviceTier: "priority" แล้วคีย์ยังเป็น Tier 1 หรือ Free (400/403/429 เรื่อง priority/serviceTier) ให้สลับส่งแบบ Standard ทันทีโดยไม่เสียจังหวะ!
     if (!resp.ok && usePriorityTier) {
       const pErr = String(data?.error?.message || "").toLowerCase();
+      // ท่อ Priority ของ Google มีลิมิตแยกต่ำกว่าปกติ (ค่าเริ่มต้น ~0.3 เท่า) → ถ้าโดน 429/503 ให้ยิงซ้ำแบบปกติทันที
       if (
+        resp.status === 429 ||
+        resp.status === 503 ||
         resp.status === 400 ||
         resp.status === 403 ||
         pErr.includes("servicetier") ||
@@ -801,6 +799,7 @@ export async function detectGeminiKeyBillingTier(apiKey = "", providerHint = "ai
     return { tier: info.tier, tierLabel: info.label };
   }
 
+  let sawBusyWithoutFreeHint = false;
   const paidProbeCandidates = [
     "gemini-3.1-pro-preview",
     "gemini-4-neon",
@@ -845,15 +844,19 @@ export async function detectGeminiKeyBillingTier(apiKey = "", providerHint = "ai
         continue;
       }
 
-      if (
-        resp.status === 429 ||
-        resp.status === 403 ||
+      // 429 แบบกว้างๆ ("Resource has been exhausted") = เซิร์ฟเวอร์ Google แน่น ไม่ได้แปลว่าคีย์ฟรี
+      // (เดิมนับเป็นคีย์ฟรีทันที ทำให้คีย์ Paid ถูกตรวจผิดเป็น Free ช่วงคนแน่น เช่น บ่าย 3 โมง)
+      const saysFreeTier =
         rawMsg.includes("free_tier") ||
         rawMsg.includes("free tier") ||
         rawMsg.includes("limit: 0") ||
-        rawMsg.includes("billing") ||
-        msgOnly.includes("quota")
-      ) {
+        rawMsg.includes("billing");
+      if ((resp.status === 429 || resp.status === 503) && !saysFreeTier) {
+        sawBusyWithoutFreeHint = true;
+        continue;
+      }
+
+      if (resp.status === 403 || saysFreeTier || msgOnly.includes("quota")) {
         const info = { tier: "free", label: "Free (ฟรี 0 บาท)" };
         keyBillingTierCache.set(kid, { ...info, cachedAt: Date.now() });
         return { tier: info.tier, tierLabel: info.label };
@@ -863,6 +866,12 @@ export async function detectGeminiKeyBillingTier(apiKey = "", providerHint = "ai
     }
   }
 
+  if (sawBusyWithoutFreeHint) {
+    // คีย์ฟรีจะโดน Google ตอบชัดเจนว่า free_tier / limit: 0 ถ้าไม่มีคำนี้เลย แปลว่าเป็นคีย์ Paid ที่เจอเซิร์ฟเวอร์แน่น
+    const busyInfo = { tier: "paid", label: "Paid (ผูกบัตร/คิดตามจริง)" };
+    keyBillingTierCache.set(kid, { ...busyInfo, cachedAt: Date.now() });
+    return { tier: busyInfo.tier, tierLabel: busyInfo.label };
+  }
   const fallbackInfo = { tier: "free", label: "Free (ฟรี 0 บาท)" };
   keyBillingTierCache.set(kid, { ...fallbackInfo, cachedAt: Date.now() });
   return { tier: fallbackInfo.tier, tierLabel: fallbackInfo.label };

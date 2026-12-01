@@ -116,6 +116,7 @@ export default async function handler(req, res) {
       contents = [],
       studentApiKey = "",
       preferredModel = "smooth-lite-express",
+      keyTier = "",
     } = body;
 
     // 2. ทำความสะอาดและตรวจสอบคีย์ของนักเรียน
@@ -193,20 +194,39 @@ export default async function handler(req, res) {
     );
 
     // 5. สร้างแผนลำดับโมเดลอัจฉริยะ (รองรับทั้งโหมดท่อไวมาตรฐาน และโหมด VIP เฉพาะคีย์ผูกบัตร)
-    const plan = await buildSmartModelPlan(orderedKeys[0], preferredModel);
+    // ✅ เปิดเฉพาะ 2 รุ่น Flash-Lite (ถูกสุด ไม่ขึ้นราคาปี 2027) — เครื่องที่ยังเปิดหน้าเว็บเก่าค้างไว้แล้วส่งโหมดอื่นมา จะถูกปรับเป็น 3.5 Flash-Lite
+    const allowedPreferred = (process.env.ALLOWED_PREFERRED_MODELS || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
+      .split(",").map((m) => m.trim()).filter(Boolean);
+    const safePreferredModel =
+      allowedPreferred.includes("ALL") || allowedPreferred.includes(preferredModel) ? preferredModel : "gemini-3.5-flash-lite";
+    const plan = await buildSmartModelPlan(orderedKeys[0], safePreferredModel);
     let modelCandidates = [...plan.models];
     const primaryTargetModel = modelCandidates[0];
     // 🎯 จำกัดโมเดลที่ใช้สลับ (ลดจำนวนคำขอต่อคลิก): โมเดลที่นักเรียนเลือก + รายการอนุญาตนี้ ไม่เกิน MAX_MODELS_PER_CLICK ตัว
     // ปรับได้ด้วย env ALLOWED_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash (ใส่ ALL เพื่อปิดการจำกัด)
-    const allowRaw = (process.env.ALLOWED_FALLBACK_MODELS || "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash").trim();
+    const allowRaw = (process.env.ALLOWED_FALLBACK_MODELS || "gemini-3.5-flash-lite,gemini-3.1-flash-lite").trim();
     const allowAll = allowRaw.toUpperCase() === "ALL";
     const allowedSet = new Set(allowRaw.split(",").map((m) => m.trim()).filter(Boolean));
-    const MAX_MODELS_PER_CLICK = Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK) || 3);
+    // 👑 คีย์ Paid (โหมด VIP): สลับโมเดลรุ่นเสถียรได้มากขึ้น และไม่ยอมแพ้เร็วเมื่อ Google ตอบ 'Resource exhausted' แบบกว้าง
+    // ดูจาก "ประเภทคีย์" เป็นหลัก (คีย์ Paid ได้สิทธิ์ลองซ้ำ/สลับรุ่นทุกโหมด) + โหมด VIP เดิม
+    const isPaidMode = Boolean(plan.isPaidVipMode) || String(keyTier).toLowerCase() === "paid";
+    const PAID_STABLE_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    if (isPaidMode) PAID_STABLE_FALLBACKS.forEach((m) => allowedSet.add(m));
+    const MAX_MODELS_PER_CLICK = isPaidMode
+      ? Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK_PAID) || 5)
+      : Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK) || 3);
     if (!allowAll) {
-      modelCandidates = modelCandidates
-        .filter((m, idx) => idx === 0 || allowedSet.has(m))
-        .slice(0, MAX_MODELS_PER_CLICK);
+      modelCandidates = modelCandidates.filter((m) => allowedSet.has(m));
+      if (modelCandidates.length === 0) modelCandidates = Array.from(allowedSet);
+      if (isPaidMode) {
+        PAID_STABLE_FALLBACKS.forEach((m) => {
+          if (!modelCandidates.includes(m)) modelCandidates.push(m);
+        });
+      }
+      modelCandidates = modelCandidates.slice(0, MAX_MODELS_PER_CLICK);
     }
+    // ถ้าท่อ Priority ล้มไปแล้ว 1 ครั้ง ครั้งต่อไปยิงแบบปกติเลย (ไม่เสียเวลายิงซ้ำ 2 รอบต่อโมเดล)
+    let priorityDisabled = false;
     const attemptedModels = new Set();
     const highDemandModels = [];
     const quotaHitModels = [];
@@ -273,8 +293,9 @@ export default async function handler(req, res) {
             protectedInstruction,
             trimmedContents,
             timeoutMs: Math.max(5000, perAttemptTimeoutMs),
-            usePriorityTier: Boolean(plan.usePriorityTier),
+            usePriorityTier: Boolean(plan.usePriorityTier) && !priorityDisabled,
           });
+          if (plan.usePriorityTier && !priorityUsed) priorityDisabled = true;
 
           if (resp.ok) {
             providerLock.set(apiKey, provider);
@@ -397,6 +418,8 @@ export default async function handler(req, res) {
             const kind429 = classifyQuota(`${stepErrorText} ${stepErrorDetails}`).kind;
             // zero/freetier = เฉพาะโมเดลนั้น (สลับโมเดลได้) ส่วนแบบอื่นคือโควตาทั้งคีย์ → โมเดลอื่นจะติดเหมือนกัน
             if (kind429 === "zero" || kind429 === "freetier") accountWide429 = 0;
+            // คีย์ Paid + Google ตอบกว้างๆ (ไม่ระบุว่าโควตาต่อนาที/ต่อวัน) = เซิร์ฟเวอร์ Google แน่น ไม่ใช่โควตาคีย์หมด → ลองโมเดลถัดไปต่อ
+            else if (isPaidMode && (kind429 === "shared" || kind429 === "unknown")) accountWide429 = 0;
             else accountWide429 += 1;
             if (accountWide429 >= MAX_ACCOUNT_429_BEFORE_STOP) stopCascade = true;
           }
@@ -440,6 +463,9 @@ export default async function handler(req, res) {
       const k = classifyQuota(quotaErrors.get(m)).kind;
       return !(k === "zero" || k === "freetier" || k === "day");
     });
+    if (isPaidMode && !stopCascade) {
+      retryPool = retryPool.slice(0, 3); // ยิงซ้ำเฉพาะ 3 โมเดลแรก ไม่ให้นานเกินไป
+    }
     if (stopCascade) {
       // โควตาทั้งคีย์: ลองซ้ำแค่ "โมเดลแรก" 1 ครั้ง หลังรอตามที่ Google แนะนำ (ไม่เกิน 10 วินาที) แทนการยิงซ้ำทุกโมเดล 3 ระลอก
       const firstErr = quotaErrors.get(retryPool[0]) || "";
@@ -477,7 +503,7 @@ export default async function handler(req, res) {
               protectedInstruction,
               trimmedContents,
               timeoutMs: Math.min(24000, leftMs - 800),
-              usePriorityTier: Boolean(plan.usePriorityTier),
+              usePriorityTier: Boolean(plan.usePriorityTier) && !priorityDisabled,
             });
 
           if (!retryResp.ok && retryResp.status === 429) {

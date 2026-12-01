@@ -154,7 +154,7 @@ function getOrCreateClientDeviceId() {
   }
 }
 
-const MODEL_CATALOG_GUIDE = [
+const ALL_MODEL_CATALOG_GUIDE = [
   // ================= โซนที่ 1: รองรับทั้งคีย์ฟรี 0฿ และคีย์ Paid (ท่อไวไร้คิวค้าง) =================
   {
     id: 'smooth-lite-express',
@@ -303,6 +303,10 @@ const MODEL_CATALOG_GUIDE = [
   }
 ];
 
+// ✅ เปิดให้เลือกเฉพาะ 2 รุ่นที่ถูกและคุ้มที่สุด (ไม่ขึ้นราคาปี 2027) — อยากเปิดรุ่นอื่นเพิ่ม ให้ใส่ id ในรายการนี้
+const VISIBLE_MODEL_IDS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const MODEL_CATALOG_GUIDE = VISIBLE_MODEL_IDS.map((id) => ALL_MODEL_CATALOG_GUIDE.find((m) => m.id === id)).filter(Boolean);
+
 const ACTUAL_MODEL_PAID_BAHT = {
   'gemini-3.1-flash-lite': '~0.08฿',
   'gemini-3.5-flash-lite': '~0.12฿',
@@ -340,10 +344,38 @@ function getModelDisplayLabel(modelId) {
   return modelId;
 }
 
+// 💰 ราคาโดยประมาณต่อ 1 คลิก (คำนวณจากเรต Google ต่อ 1M tokens: input ~3,200 + output ~1,000 tokens, 1 USD ≈ 34.5 บาท)
+// 3.8 Flash / 3.6 Flash เป็นเรตโปรโมชันถึง 31 ธ.ค. 2026 แล้วขึ้นเป็น 2 เท่าตั้งแต่ 1 ม.ค. 2027 (ระบบเปลี่ยนตัวเลขให้อัตโนมัติ)
+const MODEL_RATE_USD = {
+  'gemini-3.1-flash-lite': [0.25, 1.5],
+  'gemini-3.5-flash-lite': [0.3, 2.5],
+  'gemini-2.5-flash': [0.3, 2.5],
+  'gemini-2.5-flash-lite': [0.1, 0.4],
+  'gemini-3.8-flash': [0.75, 3.75, 1.5, 7.5],
+  'gemini-3.8-flash-preview': [0.75, 3.75, 1.5, 7.5],
+  'gemini-3.6-flash': [0.75, 3.75, 1.5, 7.5],
+  'gemini-3-flash-preview': [0.5, 3.0],
+  'gemini-3-flash': [0.5, 3.0]
+};
+const PROMO_END_MS = Date.UTC(2026, 11, 31, 17, 0, 0); // 1 ม.ค. 2027 00:00 น. เวลาไทย
+const PRIORITY_MULTIPLIER = 1.8; // ท่อ Priority ของ Google แพงกว่าเรตปกติราว 1.8 เท่า
+
+function estimateClickBaht(modelId, priorityUsed = false) {
+  const r = MODEL_RATE_USD[modelId];
+  if (!r) return null;
+  const afterPromo = Date.now() >= PROMO_END_MS && r.length === 4;
+  const inRate = afterPromo ? r[2] : r[0];
+  const outRate = afterPromo ? r[3] : r[1];
+  let usd = (3200 * inRate + 1000 * outRate) / 1e6;
+  if (priorityUsed) usd *= PRIORITY_MULTIPLIER;
+  return usd * 34.5;
+}
+
 function getEstimatedClickCostBadge(modelId, keyTier, priorityUsed = false) {
   if (keyTier !== 'paid') return '0฿/คลิก';
-  if (priorityUsed && (modelId === 'gemini-3.5-flash-lite' || modelId === 'gemini-3.1-flash-lite')) {
-    return '~0.21฿/คลิก (Priority VIP)';
+  const baht = estimateClickBaht(modelId, priorityUsed);
+  if (baht !== null) {
+    return `~${baht.toFixed(2)}฿/คลิก${priorityUsed ? ' (Priority VIP)' : ''}`;
   }
   const base = ACTUAL_MODEL_PAID_BAHT[modelId] || '~0.12฿';
   return `${base}/คลิก`;
@@ -1062,7 +1094,7 @@ export default function App() {
   const convIdsRef = useRef({});
   const syncedRef = useRef(new Set()); // `${convId}:${msgId}` ที่บันทึกขึ้น Cloud แล้ว
   const historyDisabledRef = useRef(false);
-  const [preferredModel, setPreferredModel] = useState('smooth-lite-express');
+  const [preferredModel, setPreferredModel] = useState('gemini-3.5-flash-lite');
   const [modelGuideModalOpen, setModelGuideModalOpen] = useState(false);
 
   const [chatHistories, setChatHistories] = useState(() => {
@@ -1856,7 +1888,8 @@ export default function App() {
         skillId: skill.id,
         contents,
         studentApiKey,
-        preferredModel
+        preferredModel,
+        keyTier: studentKeyTier || ''
       })
     });
 
@@ -2902,13 +2935,15 @@ export default function App() {
                                     </option>
                                   ))}
                                 </optgroup>
-                                <optgroup label="👑 ท่อ VIP ไร้คนแย่งคิว (เฉพาะคีย์ผูกบัตร Paid)">
-                                  {vipPaidModels.map((m) => (
-                                    <option key={m.id} value={m.id}>
-                                      {m.shortLabel}
-                                    </option>
-                                  ))}
-                                </optgroup>
+                                {vipPaidModels.length > 0 && (
+                                  <optgroup label="👑 ท่อ VIP ไร้คนแย่งคิว (เฉพาะคีย์ผูกบัตร Paid)">
+                                    {vipPaidModels.map((m) => (
+                                      <option key={m.id} value={m.id}>
+                                        {m.shortLabel}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
                               </select>
                               <button
                                 type="button"
@@ -2944,7 +2979,7 @@ export default function App() {
                               </span>
                               <button
                                 type="button"
-                                onClick={() => setPreferredModel('smooth-lite-express')}
+                                onClick={() => setPreferredModel('gemini-3.5-flash-lite')}
                                 className="px-2 py-0.5 rounded-lg bg-white border border-amber-300 font-bold text-amber-900 hover:bg-amber-100 shrink-0 cursor-pointer"
                               >
                                 สลับไปท่อไว 0฿
@@ -2972,13 +3007,15 @@ export default function App() {
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="👑 ท่อ VIP ไร้คนแย่งคิว (เฉพาะคีย์ผูกบัตร Paid)">
-                      {MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'vip_paid').map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.shortLabel}
-                        </option>
-                      ))}
-                    </optgroup>
+                    {MODEL_CATALOG_GUIDE.some((m) => m.zone === 'vip_paid') && (
+                      <optgroup label="👑 ท่อ VIP ไร้คนแย่งคิว (เฉพาะคีย์ผูกบัตร Paid)">
+                        {MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'vip_paid').map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.shortLabel}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   <button
                     type="button"
@@ -3742,7 +3779,7 @@ export default function App() {
                   ) : (
                     <span>
                       🟢 <strong>Free Tier (ใช้งานฟรี 0 บาท/คลิก)</strong> — แนะนำเลือก{' '}
-                      <strong>&ldquo;⚡ ท่อไวลื่นปรู๊ด ไร้คิวค้าง&rdquo;</strong> หรือ{' '}
+                      <strong>&ldquo;🚀 3.5 Flash-Lite&rdquo;</strong> หรือ{' '}
                       <strong>&ldquo;💨 3.1 Flash-Lite&rdquo;</strong> จะลื่นที่สุดไม่ติดคิวตอนดึกค่ะ!
                     </span>
                   )}
@@ -3805,6 +3842,7 @@ export default function App() {
               </div>
 
               {/* ZONE 2: Dedicated Paid VIP (Zero Free-Tier Crowd!) */}
+              {MODEL_CATALOG_GUIDE.some((m) => m.zone === 'vip_paid') && (
               <div className="space-y-2.5 pt-2 border-t border-slate-200">
                 <h4 className="font-bold text-xs sm:text-sm text-amber-900 uppercase tracking-wide flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
@@ -3853,6 +3891,7 @@ export default function App() {
                   })}
                 </div>
               </div>
+              )}
 
               <div className="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-[11px] sm:text-xs text-slate-600 leading-relaxed">
                 ℹ️ <strong>วิธีคิดเรตราคาต่อคลิก:</strong> คำนวณจากปริมาณการใช้งานจริงเฉลี่ยต่อการกดสร้างสคริปต์+พรอมต์ 1 ครั้งในสตูดิโอครูเมย์ (ข้อความคำสั่งสกิล + รูปสินค้า 1–3 รูป ~3,200 Input Tokens และผลลัพธ์ ~1,000–1,850 Output Tokens ที่เรต 1 USD = 34.5 บาท) หากใช้ <strong>คีย์ฟรี (Free Tier)</strong> จะไม่มีการเรียกเก็บเงินใดๆ ทั้งสิ้น (0 บาท) ค่ะ
