@@ -15,6 +15,8 @@ import {
   markModelRetiredForNewUsers,
   extractSuggestedModelFromError,
   isModelKnownRetired,
+  FREE_HUNT_CHAIN,
+  PAID_CHEAP_CHAIN,
 } from "./_lib/gemini-universal.js";
 
 export const config = {
@@ -194,37 +196,43 @@ export default async function handler(req, res) {
     );
 
     // 5. สร้างแผนลำดับโมเดลอัจฉริยะ (รองรับทั้งโหมดท่อไวมาตรฐาน และโหมด VIP เฉพาะคีย์ผูกบัตร)
-    // ✅ เปิดเฉพาะ 2 รุ่น Flash-Lite (ถูกสุด ไม่ขึ้นราคาปี 2027) — เครื่องที่ยังเปิดหน้าเว็บเก่าค้างไว้แล้วส่งโหมดอื่นมา จะถูกปรับเป็น 3.5 Flash-Lite
-    const allowedPreferred = (process.env.ALLOWED_PREFERRED_MODELS || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
+    // ✅ รุ่นที่เปิดให้เลือก (ทุกรุ่นรับรูปได้ เหมาะกับงานส่งรูป → ขอ Prompt สร้างภาพ/วิดีโอ)
+    // เครื่องที่ยังเปิดหน้าเว็บเก่าค้างไว้แล้วส่งโหมดอื่นมา จะถูกปรับเป็น "อัตโนมัติ"
+    const allowedPreferred = (
+      process.env.ALLOWED_PREFERRED_MODELS ||
+      "auto-free-hunt,gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.6-flash,gemma-4-31b-it,gemini-4-hydrogen"
+    )
       .split(",").map((m) => m.trim()).filter(Boolean);
     const safePreferredModel =
-      allowedPreferred.includes("ALL") || allowedPreferred.includes(preferredModel) ? preferredModel : "gemini-3.5-flash-lite";
+      allowedPreferred.includes("ALL") || allowedPreferred.includes(preferredModel) ? preferredModel : "auto-free-hunt";
     const plan = await buildSmartModelPlan(orderedKeys[0], safePreferredModel);
-    let modelCandidates = [...plan.models];
-    const primaryTargetModel = modelCandidates[0];
-    // 🎯 จำกัดโมเดลที่ใช้สลับ (ลดจำนวนคำขอต่อคลิก): โมเดลที่นักเรียนเลือก + รายการอนุญาตนี้ ไม่เกิน MAX_MODELS_PER_CLICK ตัว
-    // ปรับได้ด้วย env ALLOWED_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash (ใส่ ALL เพื่อปิดการจำกัด)
-    const allowRaw = (process.env.ALLOWED_FALLBACK_MODELS || "gemini-3.5-flash-lite,gemini-3.1-flash-lite").trim();
-    const allowAll = allowRaw.toUpperCase() === "ALL";
-    const allowedSet = new Set(allowRaw.split(",").map((m) => m.trim()).filter(Boolean));
-    // 👑 คีย์ Paid (โหมด VIP): สลับโมเดลรุ่นเสถียรได้มากขึ้น และไม่ยอมแพ้เร็วเมื่อ Google ตอบ 'Resource exhausted' แบบกว้าง
-    // ดูจาก "ประเภทคีย์" เป็นหลัก (คีย์ Paid ได้สิทธิ์ลองซ้ำ/สลับรุ่นทุกโหมด) + โหมด VIP เดิม
+
+    // 💳 คีย์ Paid → ใช้สายรุ่นถูก (ไม่สลับไปรุ่นแพงเอง) | 🆓 คีย์ฟรี → ไล่หาโควตาฟรีข้ามรุ่น
     const isPaidMode = Boolean(plan.isPaidVipMode) || String(keyTier).toLowerCase() === "paid";
-    const PAID_STABLE_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    if (isPaidMode) PAID_STABLE_FALLBACKS.forEach((m) => allowedSet.add(m));
-    const MAX_MODELS_PER_CLICK = isPaidMode
-      ? Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK_PAID) || 5)
-      : Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK) || 3);
-    if (!allowAll) {
-      modelCandidates = modelCandidates.filter((m) => allowedSet.has(m));
-      if (modelCandidates.length === 0) modelCandidates = Array.from(allowedSet);
-      if (isPaidMode) {
-        PAID_STABLE_FALLBACKS.forEach((m) => {
-          if (!modelCandidates.includes(m)) modelCandidates.push(m);
-        });
-      }
-      modelCandidates = modelCandidates.slice(0, MAX_MODELS_PER_CLICK);
+    const chain = isPaidMode ? PAID_CHEAP_CHAIN : FREE_HUNT_CHAIN;
+    const primaryChoice = safePreferredModel === "auto-free-hunt" ? chain[0] : safePreferredModel;
+    // ถ้าคีย์ Paid เลือก Gemma (ใช้ได้เฉพาะคีย์ฟรี) → เริ่มที่รุ่นถูกสุดของสาย Paid แทน
+    const primaryModel = isPaidMode && primaryChoice.startsWith("gemma") ? chain[0] : primaryChoice;
+
+    // ปรับเพิ่ม/ลดรุ่นได้ด้วย env ALLOWED_FALLBACK_MODELS (ใส่ ALL = ไม่จำกัด)
+    const allowRaw = (process.env.ALLOWED_FALLBACK_MODELS || "").trim();
+    const allowAll = allowRaw.toUpperCase() === "ALL";
+    const allowedSet = new Set(
+      allowRaw && !allowAll ? allowRaw.split(",").map((m) => m.trim()).filter(Boolean) : chain
+    );
+    allowedSet.add(primaryModel);
+    if (isPaidMode) {
+      for (const m of [...allowedSet]) if (m.startsWith("gemma")) allowedSet.delete(m);
+      allowedSet.add(primaryModel);
     }
+
+    const MAX_MODELS_PER_CLICK = isPaidMode
+      ? Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK_PAID) || 7)
+      : Math.max(1, Number(process.env.MAX_MODELS_PER_CLICK) || 10);
+    let modelCandidates = [primaryModel, ...chain].filter((m, idx, arr) => arr.indexOf(m) === idx);
+    if (!allowAll) modelCandidates = modelCandidates.filter((m) => allowedSet.has(m));
+    modelCandidates = modelCandidates.slice(0, MAX_MODELS_PER_CLICK);
+    const primaryTargetModel = modelCandidates[0];
     // ถ้าท่อ Priority ล้มไปแล้ว 1 ครั้ง ครั้งต่อไปยิงแบบปกติเลย (ไม่เสียเวลายิงซ้ำ 2 รอบต่อโมเดล)
     let priorityDisabled = false;
     const attemptedModels = new Set();
@@ -261,9 +269,11 @@ export default async function handler(req, res) {
         break;
       }
 
-      const isHeavyFrontier = isPaidOnlyModelId(modelName);
+      const isHeavyFrontier = isPaidOnlyModelId(modelName) || String(modelName).startsWith("gemini-4");
       const perAttemptTimeoutMs = isHeavyFrontier
-        ? Math.min(remainingBudgetMs - 1000, 44000)
+        ? attemptedModels.size === 1
+          ? Math.min(remainingBudgetMs - 1000, 44000)
+          : Math.max(8000, Math.min(remainingBudgetMs - 12000, 40000)) // เป็นตัวสำรอง: เหลือเวลาไว้ให้รุ่นถัดไป
         : attemptedModels.size === 1
         ? Math.min(remainingBudgetMs - 1000, totalImagesInRequest >= 5 ? 36000 : 30000)
         : Math.min(remainingBudgetMs - 800, 20000);
@@ -301,6 +311,7 @@ export default async function handler(req, res) {
             providerLock.set(apiKey, provider);
 
             const rawReply = (data.candidates?.[0]?.content?.parts || [])
+              .filter((p) => !p.thought)
               .map((p) => p.text || "")
               .join("")
               .trim();
@@ -316,9 +327,15 @@ export default async function handler(req, res) {
               });
             }
 
+            const um = data?.usageMetadata || {};
             return res.status(200).json({
               reply: sanitizeModelOutput(rawReply),
               modelUsed: modelName,
+              usage: {
+                in: Number(um.promptTokenCount) || 0,
+                out: Number(um.candidatesTokenCount) || 0,
+                think: Number(um.thoughtsTokenCount) || 0,
+              },
               priorityUsed: Boolean(priorityUsed),
               autoSwitched: modelName !== primaryTargetModel,
               switchedDueToQuota,
@@ -397,6 +414,22 @@ export default async function handler(req, res) {
             lowerStepErr.includes("billing") ||
             lowerStepErr.includes("quota"));
 
+        // โปรเจกต์ที่ Google ปิดสิทธิ์ฟรี และยังไม่ผูกบัตร → ทุกรุ่นใช้ไม่ได้ บอกวิธีแก้ทันที
+        const projectNeedsBilling =
+          (stepStatus === 403 || stepStatus === 429 || stepStatus === 400) &&
+          (lowerStepErr.includes("free tier is not available for this project") ||
+            lowerStepErr.includes("set up billing") ||
+            lowerStepErr.includes("project has been denied access"));
+        if (projectNeedsBilling) {
+          return res.status(403).json({
+            error:
+              "⚠️ โปรเจกต์ของคีย์นี้ใช้งาน Gemini ไม่ได้ (Google ปิดสิทธิ์ใช้ฟรีของโปรเจกต์นี้ และยังไม่ได้ผูกบัตร)\n\n" +
+              "วิธีแก้: เข้า aistudio.google.com/apikey → ดูช่อง Billing tier ของคีย์นี้ → กด 'Set up billing' เพื่อผูกบัตร " +
+              "(จนขึ้นว่า Tier 1) หรือสร้างคีย์ใหม่ในโปรเจกต์ที่ผูกบัตรแล้ว แล้วกดปุ่ม 🔑 คีย์ของฉัน เพื่อใส่คีย์ใหม่ค่ะ",
+            code: "PROJECT_NEEDS_BILLING",
+          });
+        }
+
         if (isFreeKeyBlockedOnPaidModel) {
           downgradedFromPaidModel = true;
           continue;
@@ -418,6 +451,8 @@ export default async function handler(req, res) {
             const kind429 = classifyQuota(`${stepErrorText} ${stepErrorDetails}`).kind;
             // zero/freetier = เฉพาะโมเดลนั้น (สลับโมเดลได้) ส่วนแบบอื่นคือโควตาทั้งคีย์ → โมเดลอื่นจะติดเหมือนกัน
             if (kind429 === "zero" || kind429 === "freetier") accountWide429 = 0;
+            // คีย์ฟรี: โควตาฟรีแยกรายโมเดล → รุ่นนี้หมดก็ไล่รุ่นถัดไปต่อ (ไม่หยุดล่า)
+            else if (!isPaidMode) accountWide429 = 0;
             // คีย์ Paid + Google ตอบกว้างๆ (ไม่ระบุว่าโควตาต่อนาที/ต่อวัน) = เซิร์ฟเวอร์ Google แน่น ไม่ใช่โควตาคีย์หมด → ลองโมเดลถัดไปต่อ
             else if (isPaidMode && (kind429 === "shared" || kind429 === "unknown")) accountWide429 = 0;
             else accountWide429 += 1;
@@ -463,6 +498,9 @@ export default async function handler(req, res) {
       const k = classifyQuota(quotaErrors.get(m)).kind;
       return !(k === "zero" || k === "freetier" || k === "day");
     });
+    if (!isPaidMode) {
+      retryPool = retryPool.slice(0, 2); // คีย์ฟรีไล่ครบทุกรุ่นมาแล้ว ยิงซ้ำแค่ 2 รุ่นแรก
+    }
     if (isPaidMode && !stopCascade) {
       retryPool = retryPool.slice(0, 3); // ยิงซ้ำเฉพาะ 3 โมเดลแรก ไม่ให้นานเกินไป
     }

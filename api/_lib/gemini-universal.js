@@ -88,7 +88,40 @@ function shortKeyId(apiKey = "") {
 }
 
 // ลำดับคิวโมเดลแยกชัดเจนระหว่าง "โหมดมาตรฐาน/ท่อไว (ฟรี+Paid)" และ "โหมด VIP เฉพาะคีย์ Paid (ไม่มีสายฟรีมาแย่งคิว)"
+// 🆓 ลำดับ "ล่าโควตาฟรี" สำหรับคีย์ฟรี: Google แยกโควตาฟรีเป็นรายโมเดล (ต่อโปรเจกต์)
+// ถ้ารุ่นหนึ่งโควตาหมด อีกรุ่นยังมีโควตาของตัวเอง → สลับไล่หาให้อัตโนมัติ
+// ทุกรุ่นในรายการรับรูปภาพได้ และตอบเป็นข้อความ (เหมาะกับงาน "ส่งรูป → ขอ Prompt สร้างภาพ/วิดีโอ")
+// อ้างอิงหน้า pricing ของ Google (ธ.ค. 2026): ทุกรุ่นด้านล่างระบุ Free Tier = "Free of charge"
+export const FREE_HUNT_CHAIN = [
+  "gemini-3.5-flash-lite", // หลัก: เร็ว ถูก อ่านรูปดี
+  "gemini-3-flash-preview", // อ่านรูปละเอียด เขียน Prompt ภาพ/วิดีโอเก่ง
+  "gemini-3.1-flash-lite", // สำรองเบาๆ
+  "gemini-3.5-flash", // เก่งขึ้นอีกขั้น (ฟรีได้ แต่ถ้าคีย์ Paid จะแพง จึงไม่อยู่ในสาย Paid)
+  "gemini-3.8-flash", // เก่งสุดตระกูล Flash (โควตาฟรีต่อวันน้อย แต่แยกของตัวเอง)
+  "gemini-3.6-flash", // รุ่นก่อน 3.8 (โควตาฟรีแยกของตัวเอง)
+  "gemini-4-hydrogen", // Gemini 4 Hydrogen (เปิดตัว 12 พ.ย. 2026): มีโควตาฟรีของตัวเอง รับรูปได้ (ตั้งให้คิดน้อย = ตอบเร็วขึ้น)
+  "gemma-4-31b-it", // Gemma 4: โควตาฟรีแยกต่างหาก รับรูปได้
+  "gemma-4-26b-a4b-it",
+  "gemini-2.5-flash", // ใช้ได้เฉพาะโปรเจกต์ที่เคยใช้รุ่นนี้มาก่อน (ถ้าไม่ได้ระบบข้ามเอง)
+  "gemini-2.5-flash-lite",
+];
+
+// 💳 ลำดับสำหรับคีย์ Paid: เรียงจากถูกไปแพง และไม่ใส่รุ่นแพง (เช่น 3.5 Flash $9/1M output)
+// Gemma ไม่อยู่ในสาย Paid เพราะ Google ระบุว่า Paid Tier = "Not available"
+export const PAID_CHEAP_CHAIN = [
+  "gemini-3.5-flash-lite", // ~0.12฿/คลิก
+  "gemini-3.1-flash-lite", // ~0.08฿/คลิก
+  "gemini-3-flash-preview", // ~0.16฿/คลิก
+  "gemini-2.5-flash-lite", // ~0.03฿/คลิก (ถ้าโปรเจกต์มีสิทธิ์)
+  "gemini-3.8-flash", // ~0.21฿/คลิก (โปรถึง 31 ธ.ค. 2026 แล้ว ~0.42฿)
+  "gemini-3.6-flash", // ~0.21฿/คลิก (โปรถึง 31 ธ.ค. 2026 แล้ว ~0.42฿)
+  "gemini-4-hydrogen", // ตัวสุดท้าย (แพงกว่า ~0.42–0.90฿/คลิก) ใช้เฉพาะตอนรุ่นถูกเต็มหมด — หน้าเว็บแจ้งราคาจริงทุกครั้ง
+];
+
 export const CASCADE_ORDERS = {
+  "auto-free-hunt": FREE_HUNT_CHAIN,
+  "gemini-3-flash-preview": ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+  "gemma-4-31b-it": ["gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemini-3.5-flash-lite"],
   // ⚡ ค่าเริ่มต้นแนะนำ: วิ่งเข้าท่อ Lite ความเร็วสูงที่เซิร์ฟเวอร์โล่งที่สุดของ Google ก่อนเสมอ ไม่ติดคิว 503!
   "smooth-lite-express": [
     "gemini-3.5-flash-lite",
@@ -200,7 +233,13 @@ export function filterAndCategorizeModels(rawModels = []) {
       ? m.supportedGenerationMethods
       : [];
 
-    if (!methods.includes("generateContent") || !name.includes("gemini")) continue;
+    if (!methods.includes("generateContent")) continue;
+    // Gemma 4 (โควตาฟรีแยก รับรูปได้) → ใส่ตะกร้าคีย์ฟรี
+    if (name.startsWith("gemma-4") && name.endsWith("-it")) {
+      freeObjs.push({ id: cleanId });
+      continue;
+    }
+    if (!name.includes("gemini")) continue;
     if (
       name.startsWith("gemini-1.") ||
       name.startsWith("gemini-2.0") ||
@@ -635,8 +674,15 @@ export async function executeGenerateWithProvider({
     // โมเดลตระกูล Gemini 4 และ Pro มีการนับ Thinking Tokens รวมใน maxOutputTokens จึงเปิดเพดานเป็น 16,384 เพื่อไม่ให้สคริปต์ขาดตอน
     const maxTokens =
       lowerModel.startsWith("gemini-4") || lowerModel.includes("pro") ? 16384 : 8192;
-    const genConfig = lowerModel.includes("4-argon")
-      ? { maxOutputTokens: maxTokens }
+    // Gemini 4: ค่าเริ่มต้นของ Hydrogen คือคิดระดับ high (ช้า+เปลือง) → ตั้ง low ให้ตอบเร็วและถูกลง
+    // (Gemini 4 ไม่รองรับระดับ minimal และไม่รองรับ thinking_budget แบบเดิม)
+    const isGemini4 = lowerModel.startsWith("gemini-4");
+    // 3.8 / 3.6 Flash คิดระดับ medium เป็นค่าเริ่มต้น → ตั้ง low ให้ตอบเร็วและประหยัด (ค่าคิดนับเป็น output)
+    const isThinkingFlash = lowerModel.startsWith("gemini-3.8-flash") || lowerModel.startsWith("gemini-3.6-flash");
+    const genConfig = isGemini4
+      ? { maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: "low" } }
+      : isThinkingFlash
+      ? { temperature: 0.7, maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: "low" } }
       : { temperature: 0.7, maxOutputTokens: maxTokens };
 
     if (provider === "vertex") {
@@ -730,6 +776,23 @@ export async function executeGenerateWithProvider({
       }
     }
 
+    if (resp.status === 400 && genConfig.thinkingConfig) {
+      const tErr = String(data?.error?.message || "").toLowerCase();
+      if (tErr.includes("thinking")) {
+        delete genConfig.thinkingConfig; // Google ไม่รับค่าระดับการคิด → ยิงซ้ำแบบค่าเริ่มต้น
+        resp = await fetchWithTimeout(
+          endpoint,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({ ...basePayload, generationConfig: genConfig }),
+          },
+          timeoutMs
+        );
+        data = await resp.json().catch(() => ({}));
+      }
+    }
+
     const errMsg = String(data?.error?.message || "").toLowerCase();
     if (
       resp.status === 400 &&
@@ -800,12 +863,9 @@ export async function detectGeminiKeyBillingTier(apiKey = "", providerHint = "ai
   }
 
   let sawBusyWithoutFreeHint = false;
-  const paidProbeCandidates = [
-    "gemini-3.1-pro-preview",
-    "gemini-4-neon",
-    "gemini-4-carbon",
-    "gemini-3-pro-preview",
-  ];
+  // ใช้รุ่นที่ Google ระบุว่า Free Tier = "Not available" (ตอบได้ = คีย์ Paid)
+  // (ตัดชื่อที่ไม่มีจริง/ปิดไปแล้วออก: gemini-4-neon, gemini-4-carbon, gemini-3-pro-preview)
+  const paidProbeCandidates = ["gemini-3.1-pro-preview"];
 
   for (const proModel of paidProbeCandidates) {
     try {

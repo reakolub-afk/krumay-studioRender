@@ -4,9 +4,10 @@ export function classifyQuota(text = "") {
   const retry = /retry in ([\d.]+)s|"retrydelay":\s*"(\d+)s?"/.exec(t);
   const retrySec = retry ? Math.ceil(Number(retry[1] || retry[2])) : 0;
   let kind = "unknown";
+  // เช็ก "ต่อวัน" ก่อน "free_tier" เพราะข้อความโควตาฟรีรายวันของ Google มีคำว่า free_tier อยู่ด้วยเสมอ
   if (t.includes("limit: 0")) kind = "zero";
-  else if (t.includes("freetier") || t.includes("free_tier") || t.includes("free tier")) kind = "freetier";
   else if (t.includes("perday") || t.includes("per day") || t.includes("requestsperday")) kind = "day";
+  else if (t.includes("freetier") || t.includes("free_tier") || t.includes("free tier")) kind = "freetier";
   else if (t.includes("tokenspermin") || t.includes("tokens per min") || t.includes("inputtoken")) kind = "tpm";
   else if (t.includes("perminute") || t.includes("per minute")) kind = "rpm";
   else if (t.includes("resource exhausted") || t.includes("resource_exhausted") || t.includes("has been exhausted")) kind = "shared";
@@ -52,7 +53,8 @@ export function buildQuotaMessage(items = []) {
     advice =
       "ตรวจที่ aistudio.google.com/apikey ว่าคีย์นี้อยู่ในโปรเจกต์ที่ผูกบัญชีเรียกเก็บเงินแล้ว (ขึ้น Paid/Tier 1) ถ้าเพิ่งผูกให้รอสักพัก หรือสร้างคีย์ใหม่ในโปรเจกต์ที่ผูกบัตรแล้ว";
   } else if (kinds.has("day")) {
-    advice = "ลองสลับไปโมเดลอื่น (เช่น 3.1 Flash-Lite) หรือรอรีเซ็ตเวลา 15:00 น. ไทย";
+    advice =
+      "ระบบไล่สลับหาโควตาฟรีให้ครบทุกรุ่นแล้ว แต่โควตาฟรีของวันนี้หมด — รอรีเซ็ตเวลา 15:00 น. ไทย หรือเปลี่ยนไปใช้คีย์ Paid (ผูกบัตร) จะใช้ได้ทันที";
   } else if (kinds.has("tpm")) {
     advice = "ลดจำนวนรูปที่แนบต่อครั้ง หรือรอ 1 นาทีแล้วส่งใหม่";
   }

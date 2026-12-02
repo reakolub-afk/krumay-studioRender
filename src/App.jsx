@@ -155,6 +155,54 @@ function getOrCreateClientDeviceId() {
 }
 
 const ALL_MODEL_CATALOG_GUIDE = [
+  {
+    id: 'auto-free-hunt',
+    zone: 'standard',
+    shortLabel: '🔄 อัตโนมัติ • หาโควตาฟรีให้เอง (แนะนำ | ฟรี 0฿ | Paid ~0.08–0.16฿/คลิก)',
+    badge: 'อัตโนมัติ • สลับหาโควตาฟรีข้ามรุ่น',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก',
+    paidPriceLabel: 'คีย์ Paid: ปกติ ~0.08–0.16฿/คลิก (ถ้ารุ่นถูกเต็มหมด อาจสลับไป Hydrogen ~0.42–0.90฿) — แจ้งราคาจริงใต้ทุกคำตอบ',
+    speedTag: '🔄 รุ่นไหนโควตาหมด ระบบสลับไปรุ่นที่ยังเหลือให้เอง',
+    quotaText: 'คีย์ฟรี 0฿/คลิก (ไล่หาโควตาฟรีได้สูงสุด 10 รุ่น) | คีย์ Paid ปกติ ~0.08–0.16฿/คลิก, สูงสุด ~0.90฿ ถ้าต้องใช้ Hydrogen',
+    bestFor: 'ค่าเริ่มต้นที่แนะนำ! Google แยกโควตาฟรีเป็นรายรุ่น ถ้ารุ่นหนึ่งหมด ระบบจะไล่ใช้รุ่นถัดไปที่ยังมีโควตาให้อัตโนมัติ — คีย์ Paid จะใช้เฉพาะรุ่นราคาถูก ไม่สลับไปรุ่นแพงเอง',
+    detail: 'คีย์ฟรี: 3.5 Flash-Lite ➔ 3 Flash ➔ 3.1 Flash-Lite ➔ 3.5 Flash ➔ 3.8 Flash ➔ 3.6 Flash ➔ 4 Hydrogen ➔ Gemma 4 (31B / 26B) ➔ 2.5 Flash • คีย์ Paid: 3.5 Flash-Lite (~0.12฿) ➔ 3.1 Flash-Lite (~0.08฿) ➔ 3 Flash (~0.16฿) ➔ 2.5 Flash-Lite (~0.03฿) ➔ 3.8 Flash (~0.21฿) ➔ 3.6 Flash (~0.21฿) ➔ 4 Hydrogen (~0.42–0.90฿, ตัวสุดท้าย)',
+    colorClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    menuName: '🔄 อัตโนมัติ (แนะนำ)',
+    freeNote: 'สลับหาโควตาฟรีข้ามได้ถึง 10 รุ่นให้เอง',
+    paidNote: 'ใช้รุ่นถูกสุดก่อนเสมอ'
+  },
+  {
+    id: 'gemini-3-flash-preview',
+    zone: 'standard',
+    shortLabel: '🎨 Gemini 3 Flash • อ่านรูปละเอียด เขียน Prompt ภาพ/วิดีโอเก่ง (ฟรี 0฿ | Paid ~0.16฿/คลิก)',
+    badge: 'Gemini 3 Flash • เก่งงานภาพ/วิดีโอ',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก',
+    paidPriceLabel: 'คีย์ Paid: ~0.16฿/คลิก (~62 คลิก = 10฿)',
+    speedTag: '🎨 วิเคราะห์รูปสินค้าละเอียด บรรยายฉาก/แสง/มุมกล้องได้ดี',
+    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.16฿/คลิก (~62 คลิก = 10฿)',
+    bestFor: 'เหมาะกับการส่งรูปแล้วขอคำสั่ง (Prompt) สร้างภาพและวิดีโอแบบละเอียด เช่น บรรยายสินค้า ฉาก แสง มุมกล้อง การเคลื่อนไหว',
+    detail: 'รุ่น Preview ของ Google • เรตทางการ $0.50 / $3.00 ต่อ 1M Tokens • ถ้าเต็ม ระบบสลับไป 3.5 / 3.1 Flash-Lite ให้เอง',
+    colorClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
+    menuName: '🎨 Gemini 3 Flash',
+    freeNote: 'อ่านรูปละเอียด เขียน Prompt ภาพ/วิดีโอเก่ง',
+    paidNote: 'อ่านรูปละเอียด เขียน Prompt ภาพ/วิดีโอเก่ง'
+  },
+  {
+    id: 'gemma-4-31b-it',
+    zone: 'standard',
+    shortLabel: '🆓 Gemma 4 (31B) • โควตาฟรีแยกต่างหาก (เฉพาะคีย์ฟรี 0฿)',
+    badge: 'Gemma 4 31B • โควตาฟรีสำรอง',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก',
+    paidPriceLabel: 'คีย์ Paid: ใช้รุ่นนี้ไม่ได้ (ระบบใช้ 3.5 Flash-Lite แทน ~0.12฿/คลิก)',
+    speedTag: '🆓 โควตาฟรีไม่ปนกับตระกูล Gemini — ใช้ต่อได้ตอน Gemini หมดโควตา',
+    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ใช้ไม่ได้ (Google เปิดให้เฉพาะ Free Tier)',
+    bestFor: 'ตัวสำรองตอนโควตาฟรีของ Gemini หมด อ่านรูปได้ เขียน Prompt ได้ แต่ภาษาไทยอาจลื่นไหลน้อยกว่า Gemini เล็กน้อย',
+    detail: 'โมเดลเปิด (Open model) ของ Google ให้ใช้ผ่าน Gemini API • สำรองด้วย Gemma 4 26B และ 3.5 Flash-Lite',
+    colorClass: 'bg-lime-50 text-lime-800 border-lime-200',
+    menuName: '🆓 Gemma 4 (31B)',
+    freeNote: 'โควตาฟรีแยกต่างหาก (ภาษาไทยรองจาก Gemini)',
+    paidNote: ''
+  },
   // ================= โซนที่ 1: รองรับทั้งคีย์ฟรี 0฿ และคีย์ Paid (ท่อไวไร้คิวค้าง) =================
   {
     id: 'smooth-lite-express',
@@ -180,7 +228,10 @@ const ALL_MODEL_CATALOG_GUIDE = [
     quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.12฿/คลิก (~84 คลิก = 10฿)',
     bestFor: 'ให้ฟีลลิ่งเหมือนเล่นในแอป Gemini เมลส่วนตัวเป๊ะ อ่านฉลากสินค้าแม่น แยกกล่อง Copy เป๊ะ ราคาเบาสุดๆ',
     detail: 'เรตทางการ $0.30 / $2.50 ต่อ 1M Tokens • ดูรูปพร้อมกันสูงสุด 10 รูปแบบไม่สะดุด',
-    colorClass: 'bg-teal-50 text-teal-800 border-teal-200'
+    colorClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    menuName: '🚀 Gemini 3.5 Flash-Lite',
+    freeNote: 'เร็ว คุ้ม โควตาฟรีเยอะ',
+    paidNote: 'ตัวหลัก คุ้มสุด'
   },
   {
     id: 'gemini-3.1-flash-lite',
@@ -193,33 +244,58 @@ const ALL_MODEL_CATALOG_GUIDE = [
     quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.08฿/คลิก (~126 คลิก = 10฿)',
     bestFor: 'สายขยันปั้นคลิปวันละหลายสิบชิ้น ประหยัดเงินที่สุดในระบบ (กด 12–13 คลิกเพิ่งเสียเงินแค่ 1 บาท!)',
     detail: 'เรตทางการ $0.25 / $1.50 ต่อ 1M Tokens • ท่อแยกความเร็วสูงสำหรับงานปริมาณมาก',
-    colorClass: 'bg-sky-50 text-sky-800 border-sky-200'
+    colorClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    menuName: '💨 Gemini 3.1 Flash-Lite',
+    freeNote: 'เบา เร็ว โควตาฟรีเยอะ',
+    paidNote: 'ถูกที่สุด'
   },
   {
     id: 'gemini-3.8-flash',
     zone: 'standard',
-    shortLabel: '⭐ Gemini 3.8 Flash • แม่นกฎละเอียดสูง (ฟรี 0฿ | Paid ~0.21฿/คลิก)',
-    badge: 'Gemini 3.8 Flash • ละเอียดแม่นยำ',
-    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก',
-    paidPriceLabel: 'คีย์ Paid: ~0.21฿/คลิก (~47 คลิก = 10฿)',
-    speedTag: '⭐ คุมกฎเหล็ก 19 สกิลละเอียดยิบ',
-    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.21฿/คลิก (~47 คลิก = 10฿)',
-    bestFor: 'แกะรายละเอียดรูปสินค้าซับซ้อน เนื้อผ้า ฉลากยา/สกินแคร์ และเขียนบทพูดป้ายยาคมกริบ',
-    detail: 'เรตโปรโมชัน $0.75 / $3.75 ต่อ 1M Tokens (ถึง 31 ธ.ค. 2026) • หากคิวแน่นระบบสลับช่วยอัตโนมัติ',
-    colorClass: 'bg-violet-50 text-violet-800 border-violet-200'
+    shortLabel: '⭐ Gemini 3.8 Flash • เก่งสุดในตระกูล Flash (ฟรี 0฿ | Paid ~0.21฿/คลิก ถึง 31 ธ.ค.)',
+    badge: 'Gemini 3.8 Flash • เก่งสุดตระกูล Flash',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก (โควตาฟรีต่อวันน้อยกว่า Flash-Lite มาก)',
+    paidPriceLabel: 'คีย์ Paid: ~0.21฿/คลิก ถึง 31 ธ.ค. 2026 → ~0.42฿ ตั้งแต่ 1 ม.ค. 2027',
+    speedTag: '⭐ แกะรายละเอียดรูปซับซ้อนได้แม่น เขียน Prompt ละเอียด',
+    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.21฿/คลิก (ราคาโปร) → ~0.42฿ ตั้งแต่ 1 ม.ค. 2027',
+    bestFor: 'รูปสินค้าที่มีรายละเอียดเยอะ (ฉลาก เนื้อผ้า ตัวหนังสือบนกล่อง) และอยากได้ Prompt ภาพ/วิดีโอที่ละเอียดที่สุด',
+    detail: 'รุ่นใหม่ล่าสุดของตระกูล Flash (2 ก.ย. 2026) • เรตโปร $0.75 / $3.75 ต่อ 1M Tokens ถึง 31 ธ.ค. 2026 แล้วเป็น $1.50 / $7.50 • ตั้งระดับคิด "ต่ำ" ให้ตอบเร็วและประหยัด',
+    colorClass: 'bg-violet-50 text-violet-800 border-violet-200',
+    menuName: '⭐ Gemini 3.8 Flash',
+    freeNote: 'เก่งสุดในตระกูล Flash (โควตาฟรีต่อวันน้อย)',
+    paidNote: 'เก่งสุดในตระกูล Flash'
+  },
+  {
+    id: 'gemini-3.6-flash',
+    zone: 'standard',
+    shortLabel: '🔷 Gemini 3.6 Flash • เก่งรองจาก 3.8 (ฟรี 0฿ | Paid ~0.21฿/คลิก ถึง 31 ธ.ค.)',
+    badge: 'Gemini 3.6 Flash • สมดุลเก่ง/เร็ว',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก (โควตาฟรีต่อวันน้อยกว่า Flash-Lite มาก)',
+    paidPriceLabel: 'คีย์ Paid: ~0.21฿/คลิก ถึง 31 ธ.ค. 2026 → ~0.42฿ ตั้งแต่ 1 ม.ค. 2027',
+    speedTag: '🔷 รุ่นก่อนหน้า 3.8 — โควตาฟรีแยกของตัวเอง ใช้สำรองได้',
+    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.21฿/คลิก (ราคาโปร) → ~0.42฿ ตั้งแต่ 1 ม.ค. 2027',
+    bestFor: 'ใช้แทน 3.8 Flash ตอนโควตาฟรีของ 3.8 หมด หรือเมื่ออยากได้งานละเอียดกว่าตระกูล Flash-Lite',
+    detail: 'เปิดตัว 21 ก.ค. 2026 • เรตโปร $0.75 / $3.75 ต่อ 1M Tokens ถึง 31 ธ.ค. 2026 แล้วเป็น $1.50 / $7.50 • ตั้งระดับคิด "ต่ำ" ให้ตอบเร็วและประหยัด',
+    colorClass: 'bg-blue-50 text-blue-800 border-blue-200',
+    menuName: '🔷 Gemini 3.6 Flash',
+    freeNote: 'เก่งรองจาก 3.8 (โควตาฟรีต่อวันน้อย)',
+    paidNote: 'เก่งรองจาก 3.8'
   },
   {
     id: 'gemini-4-hydrogen',
     zone: 'standard',
-    shortLabel: '✨ Gemini 4 Hydrogen • รุ่นใหม่ไว 2.5x (ฟรี 0฿ | Paid ~0.46฿/คลิก)',
-    badge: 'Gemini 4 Hydrogen • เจเนอเรชัน 4 ล่าสุด',
-    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก',
-    paidPriceLabel: 'คีย์ Paid: ~0.46฿/คลิก (~22 คลิก = 10฿)',
-    speedTag: '✨ สมองรุ่น 4 ใหม่ล่าสุด ไวกว่า 3.8 ถึง 2.5 เท่า',
-    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.46฿/คลิก (~22 คลิก = 10฿)',
-    bestFor: 'อยากลองสมองตระกูล Gemini 4 รุ่นใหม่ล่าสุดที่ลดการมั่วข้อมูลลง 5 เท่า และประมวลผลไวมาก',
-    detail: 'เรตทางการ $1.50 / $7.50 ต่อ 1M Tokens • รองรับทั้งคีย์ฟรี (จำกัดรอบ) และคีย์ผูกบัตร Paid',
-    colorClass: 'bg-indigo-50 text-indigo-800 border-indigo-200'
+    shortLabel: '🧠 Gemini 4 Hydrogen • รุ่นใหม่ Gemini 4 คิดก่อนตอบ (ฟรี 0฿ | Paid ~0.42–0.90฿/คลิก)',
+    badge: 'Gemini 4 Hydrogen • รุ่นใหม่ล่าสุด',
+    freePriceLabel: 'คีย์ฟรี: 0฿/คลิก (มีโควตาฟรีของตัวเอง)',
+    paidPriceLabel: 'คีย์ Paid: ~0.42–0.90฿/คลิก (แพงกว่า 3.5 Flash-Lite ราว 3.5–7 เท่า)',
+    speedTag: '🧠 คิดก่อนตอบ ช้ากว่าตระกูล Flash (ตั้งระดับคิด "ต่ำ" ไว้ให้ตอบเร็วขึ้นแล้ว)',
+    quotaText: 'คีย์ฟรี 0฿/คลิก | คีย์ Paid ~0.42–0.90฿/คลิก ($1.50 / $7.50 ต่อ 1M Tokens รวมค่าคิด)',
+    bestFor: 'รุ่นใหม่ของตระกูล Gemini 4 (เปิดตัว 12 พ.ย. 2026) อ่านรูปได้ มีโควตาฟรีแยกต่างหาก — เหมาะเป็นตัวสำรองตอนรุ่นอื่นโควตาหมด หรืออยากลองรุ่นใหม่',
+    detail: 'เรตทางการ $1.50 / $7.50 ต่อ 1M Tokens (ราคาขาออกรวมช่วงคิดก่อนตอบ) • แนบรูปหลายรูปอาจใช้เวลานาน • ถ้าเต็ม ระบบสลับไป 3.5 Flash-Lite ให้เอง',
+    colorClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    menuName: '🧠 Gemini 4 Hydrogen',
+    freeNote: 'รุ่นใหม่ Gemini 4 คิดก่อนตอบ (ช้ากว่า)',
+    paidNote: 'รุ่นใหม่ Gemini 4 คิดก่อนตอบ (ช้ากว่า แพงกว่า)'
   },
   {
     id: 'auto-cascade',
@@ -304,8 +380,40 @@ const ALL_MODEL_CATALOG_GUIDE = [
 ];
 
 // ✅ เปิดให้เลือกเฉพาะ 2 รุ่นที่ถูกและคุ้มที่สุด (ไม่ขึ้นราคาปี 2027) — อยากเปิดรุ่นอื่นเพิ่ม ให้ใส่ id ในรายการนี้
-const VISIBLE_MODEL_IDS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+// 🟢 เมนูคีย์ฟรี: ทุกรุ่น 0฿ (เรียงจากใช้บ่อย/โควตาเยอะ → ตัวสำรอง)
+const FREE_MENU_IDS = ['auto-free-hunt', 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemma-4-31b-it'];
+// 💳 เมนูคีย์ Paid: เรียงจากถูก → แพง (ไม่มี Gemma เพราะ Google ไม่เปิดแบบเสียเงิน)
+const PAID_MENU_IDS = ['auto-free-hunt', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
+const VISIBLE_MODEL_IDS = Array.from(new Set([...FREE_MENU_IDS, ...PAID_MENU_IDS]));
 const MODEL_CATALOG_GUIDE = VISIBLE_MODEL_IDS.map((id) => ALL_MODEL_CATALOG_GUIDE.find((m) => m.id === id)).filter(Boolean);
+const pickCatalog = (ids) => ids.map((id) => ALL_MODEL_CATALOG_GUIDE.find((m) => m.id === id)).filter(Boolean);
+const FREE_MENU_MODELS = pickCatalog(FREE_MENU_IDS);
+const PAID_MENU_MODELS = pickCatalog(PAID_MENU_IDS);
+function getMenuModels(keyTier) {
+  return keyTier === 'paid' ? PAID_MENU_MODELS : FREE_MENU_MODELS;
+}
+
+// ราคาต่อคลิกของคีย์ Paid ที่แสดงในเมนู (คำนวณจากเรตปัจจุบัน → หลัง 1 ม.ค. 2027 ตัวเลขเปลี่ยนเอง)
+function getPaidPriceText(m) {
+  if (!m) return '';
+  if (m.id === 'auto-free-hunt') return 'ปกติ ~0.08–0.16฿/คลิก (ถ้ารุ่นถูกเต็มหมด อาจใช้รุ่นที่แพงกว่า — แจ้งราคาจริงใต้คำตอบ)';
+  if (m.id === 'gemini-4-hydrogen') return '~0.42–0.90฿/คลิก (รวมค่าคิดก่อนตอบ)';
+  if (FREE_ONLY_MODELS.has(m.id)) return 'ใช้ได้เฉพาะคีย์ฟรี';
+  const est = estimateClickBaht(m.id);
+  if (est === null) return m.paidPriceLabel.replace('คีย์ Paid: ', '');
+  const promo = MODEL_RATE_USD[m.id] && MODEL_RATE_USD[m.id].length === 4 && Date.now() < PROMO_END_MS;
+  return `~${formatBaht(est)}/คลิก${promo ? ' (ราคาโปรถึง 31 ธ.ค. 2026 แล้วเป็น 2 เท่า)' : ''}`;
+}
+
+function getMenuOptionLabel(m, keyTier) {
+  if (!m) return '';
+  const name = m.menuName || m.badge;
+  if (keyTier === 'paid') {
+    const price = m.id === 'auto-free-hunt' ? '~0.08–0.16฿/คลิก' : getPaidPriceText(m).replace(/ \(.*\)$/, '');
+    return `${name} • ${price}${m.paidNote ? ` • ${m.paidNote}` : ''}`;
+  }
+  return `${name} • 0฿${m.freeNote ? ` • ${m.freeNote}` : ''}`;
+}
 
 const ACTUAL_MODEL_PAID_BAHT = {
   'gemini-3.1-flash-lite': '~0.08฿',
@@ -317,7 +425,7 @@ const ACTUAL_MODEL_PAID_BAHT = {
   'gemini-3.6-flash': '~0.21฿',
   'gemini-3-flash-preview': '~0.21฿',
   'gemini-3-flash': '~0.21฿',
-  'gemini-4-hydrogen': '~0.46฿',
+  'gemini-4-hydrogen': '~0.42฿',
   'gemini-3.1-pro-preview': '~0.99฿',
   'gemini-4-carbon': '~0.95฿',
   'gemini-4-argon': '~0.95฿',
@@ -337,6 +445,10 @@ function getModelDisplayLabel(modelId) {
   if (modelId === 'gemini-4-argon') return 'Gemini 4 Argon VIP';
   if (modelId === 'gemini-3-flash-preview' || modelId === 'gemini-3-flash') return 'Gemini 3 Flash';
   if (modelId === 'gemini-2.5-flash') return 'Gemini 2.5 Flash';
+  if (modelId === 'gemini-2.5-flash-lite') return 'Gemini 2.5 Flash-Lite';
+  if (modelId === 'gemini-3.5-flash') return 'Gemini 3.5 Flash';
+  if (modelId === 'gemma-4-31b-it') return 'Gemma 4 (31B)';
+  if (modelId === 'gemma-4-26b-a4b-it') return 'Gemma 4 (26B)';
   if (modelId === 'gemini-flash-latest') return 'Gemini Flash';
   if (modelId === 'gemini-flash-lite-latest') return 'Gemini Flash-Lite';
   const found = MODEL_CATALOG_GUIDE.find((m) => m.id === modelId);
@@ -355,7 +467,9 @@ const MODEL_RATE_USD = {
   'gemini-3.8-flash-preview': [0.75, 3.75, 1.5, 7.5],
   'gemini-3.6-flash': [0.75, 3.75, 1.5, 7.5],
   'gemini-3-flash-preview': [0.5, 3.0],
-  'gemini-3-flash': [0.5, 3.0]
+  'gemini-3-flash': [0.5, 3.0],
+  'gemini-3.5-flash': [1.5, 9.0],
+  'gemini-4-hydrogen': [1.5, 7.5]
 };
 const PROMO_END_MS = Date.UTC(2026, 11, 31, 17, 0, 0); // 1 ม.ค. 2027 00:00 น. เวลาไทย
 const PRIORITY_MULTIPLIER = 1.8; // ท่อ Priority ของ Google แพงกว่าเรตปกติราว 1.8 เท่า
@@ -371,14 +485,43 @@ function estimateClickBaht(modelId, priorityUsed = false) {
   return usd * 34.5;
 }
 
-function getEstimatedClickCostBadge(modelId, keyTier, priorityUsed = false) {
-  if (keyTier !== 'paid') return '0฿/คลิก';
-  const baht = estimateClickBaht(modelId, priorityUsed);
-  if (baht !== null) {
-    return `~${baht.toFixed(2)}฿/คลิก${priorityUsed ? ' (Priority VIP)' : ''}`;
+// Gemma 4 มีเฉพาะแบบฟรี (Google ไม่เปิดแบบเสียเงิน)
+const FREE_ONLY_MODELS = new Set(['gemma-4-31b-it', 'gemma-4-26b-a4b-it']);
+
+// 💰 ราคาจริงของคำตอบนี้ คิดจากจำนวนโทเค็นที่ Google รายงานกลับมา (ขาเข้า + ขาออก + ช่วงคิดก่อนตอบ)
+function computeActualBaht(modelId, usage, priorityUsed = false) {
+  const r = MODEL_RATE_USD[modelId];
+  if (!r || !usage || !(usage.in || usage.out)) return null;
+  const afterPromo = Date.now() >= PROMO_END_MS && r.length === 4;
+  const inRate = afterPromo ? r[2] : r[0];
+  const outRate = afterPromo ? r[3] : r[1];
+  let usd = ((usage.in || 0) * inRate + ((usage.out || 0) + (usage.think || 0)) * outRate) / 1e6;
+  if (priorityUsed) usd *= PRIORITY_MULTIPLIER;
+  return usd * 34.5;
+}
+
+function formatBaht(baht) {
+  if (baht === null || baht === undefined) return '';
+  return baht < 0.01 ? '<0.01฿' : `${baht.toFixed(2)}฿`;
+}
+
+function getEstimatedClickCostBadge(modelId, keyTier, priorityUsed = false, usage = null) {
+  const actual = computeActualBaht(modelId, usage, priorityUsed);
+  const estimate = estimateClickBaht(modelId, priorityUsed);
+  if (keyTier !== 'paid') {
+    if (FREE_ONLY_MODELS.has(modelId)) return '0฿ (คีย์ฟรี • รุ่นนี้ไม่มีแบบเสียเงิน)';
+    const paidEquiv = actual ?? estimate;
+    return paidEquiv !== null ? `0฿ (คีย์ฟรี) • ถ้าเป็นคีย์ Paid ≈${formatBaht(paidEquiv)}` : '0฿ (คีย์ฟรี)';
+  }
+  if (FREE_ONLY_MODELS.has(modelId)) return '0฿ (รุ่นนี้ใช้ฟรีเท่านั้น)';
+  if (actual !== null) {
+    return `ราคาคำตอบนี้ ≈${formatBaht(actual)}${priorityUsed ? ' (Priority VIP)' : ''}`;
+  }
+  if (estimate !== null) {
+    return `~${formatBaht(estimate)}/คลิก (ประมาณ)${priorityUsed ? ' (Priority VIP)' : ''}`;
   }
   const base = ACTUAL_MODEL_PAID_BAHT[modelId] || '~0.12฿';
-  return `${base}/คลิก`;
+  return `${base}/คลิก (ประมาณ)`;
 }
 
 // ============================================================================
@@ -1094,7 +1237,12 @@ export default function App() {
   const convIdsRef = useRef({});
   const syncedRef = useRef(new Set()); // `${convId}:${msgId}` ที่บันทึกขึ้น Cloud แล้ว
   const historyDisabledRef = useRef(false);
-  const [preferredModel, setPreferredModel] = useState('gemini-3.5-flash-lite');
+  const [preferredModel, setPreferredModel] = useState('auto-free-hunt');
+  // เปลี่ยนประเภทคีย์ (ฟรี ↔ Paid) แล้วรุ่นที่เลือกไว้ไม่มีในเมนูใหม่ → กลับไปโหมดอัตโนมัติ
+  useEffect(() => {
+    const ids = getMenuModels(studentKeyTier).map((m) => m.id);
+    if (!ids.includes(preferredModel)) setPreferredModel('auto-free-hunt');
+  }, [studentKeyTier, preferredModel]);
   const [modelGuideModalOpen, setModelGuideModalOpen] = useState(false);
 
   const [chatHistories, setChatHistories] = useState(() => {
@@ -1923,6 +2071,7 @@ export default function App() {
     return {
       reply: data.reply || '',
       modelUsed: data.modelUsed || '',
+      usage: data.usage || null,
       priorityUsed: Boolean(data.priorityUsed),
       autoSwitched: Boolean(data.autoSwitched),
       downgradedFromPaidModel: Boolean(data.downgradedFromPaidModel)
@@ -2009,6 +2158,7 @@ export default function App() {
         role: 'model',
         text: backendResult.reply,
         modelUsed: backendResult.modelUsed,
+        usage: backendResult.usage,
         priorityUsed: backendResult.priorityUsed,
         autoSwitched: backendResult.autoSwitched,
         downgradedFromPaidModel: backendResult.downgradedFromPaidModel,
@@ -2067,6 +2217,7 @@ export default function App() {
         role: 'model',
         text: backendResult.reply,
         modelUsed: backendResult.modelUsed,
+        usage: backendResult.usage,
         priorityUsed: backendResult.priorityUsed,
         autoSwitched: backendResult.autoSwitched,
         downgradedFromPaidModel: backendResult.downgradedFromPaidModel,
@@ -2904,20 +3055,20 @@ export default function App() {
 
                     {/* Active Model Live Price-Per-Click & Smoothness Strip */}
                     {(() => {
+                      const menuModels = getMenuModels(studentKeyTier);
                       const activeM =
-                        MODEL_CATALOG_GUIDE.find((m) => m.id === preferredModel) ||
-                        MODEL_CATALOG_GUIDE[0];
-                      const standardModels = MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'standard');
-                      const vipPaidModels = MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'vip_paid');
+                        menuModels.find((m) => m.id === preferredModel) || menuModels[0];
+                      const standardModels = menuModels;
+                      const vipPaidModels = [];
                       const isVipSelectedWithFreeKey =
                         activeM.zone === 'vip_paid' && studentKeyTier !== 'paid';
 
                       const livePriceBadge =
                         studentKeyTier === 'paid'
-                          ? `💰 เรตคีย์ Paid ของคุณ: ${activeM.paidPriceLabel.replace('คีย์ Paid: ', '')}`
+                          ? `💳 คีย์ Paid ของคุณ: ${getPaidPriceText(activeM)}`
                           : activeM.zone === 'vip_paid'
                           ? `👑 โมเดลเฉพาะคีย์ Paid (${activeM.paidPriceLabel.replace('คีย์ Paid: ', '')})`
-                          : `🟢 คีย์ฟรีของคุณ: 0 บาท/คลิก (${activeM.paidPriceLabel})`;
+                          : `🟢 คีย์ฟรีของคุณ: 0 บาท/คลิก${activeM.freeNote ? ` • ${activeM.freeNote}` : ''}`;
 
                       return (
                         <div className="mt-2 space-y-1.5">
@@ -2928,10 +3079,10 @@ export default function App() {
                                 onChange={(e) => setPreferredModel(e.target.value)}
                                 className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 min-w-0"
                               >
-                                <optgroup label="🟢 ท่อไวมาตรฐาน (คีย์ฟรี 0฿ | คีย์ Paid ราคาประหยัด)">
+                                <optgroup label={studentKeyTier === 'paid' ? '💳 เมนูคีย์ Paid (ราคาต่อคลิก)' : '🟢 เมนูคีย์ฟรี (ทุกรุ่น 0฿)'}>
                                   {standardModels.map((m) => (
                                     <option key={m.id} value={m.id}>
-                                      {m.shortLabel}
+                                      {getMenuOptionLabel(m, studentKeyTier)}
                                     </option>
                                   ))}
                                 </optgroup>
@@ -2979,7 +3130,7 @@ export default function App() {
                               </span>
                               <button
                                 type="button"
-                                onClick={() => setPreferredModel('gemini-3.5-flash-lite')}
+                                onClick={() => setPreferredModel('auto-free-hunt')}
                                 className="px-2 py-0.5 rounded-lg bg-white border border-amber-300 font-bold text-amber-900 hover:bg-amber-100 shrink-0 cursor-pointer"
                               >
                                 สลับไปท่อไว 0฿
@@ -3000,10 +3151,10 @@ export default function App() {
                     className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 max-w-[290px]"
                     title="เลือกโมเดล (แสดงราคาต่อคลิกชัดเจน ทั้งโหมดฟรี 0฿ และท่อ VIP ไร้คนแย่งคิว)"
                   >
-                    <optgroup label="🟢 ท่อไวมาตรฐาน (คีย์ฟรี 0฿ | คีย์ Paid ประหยัดสุด)">
-                      {MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'standard').map((m) => (
+                    <optgroup label={studentKeyTier === 'paid' ? '💳 เมนูคีย์ Paid (ราคาต่อคลิก)' : '🟢 เมนูคีย์ฟรี (ทุกรุ่น 0฿)'}>
+                      {getMenuModels(studentKeyTier).map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.shortLabel}
+                          {getMenuOptionLabel(m, studentKeyTier)}
                         </option>
                       ))}
                     </optgroup>
@@ -3130,7 +3281,7 @@ export default function App() {
                           {msg.modelUsed && (
                             <span
                               className={`px-2 py-0.5 rounded-full border text-[10px] font-mono font-semibold shrink-0 ${
-                                msg.priorityUsed || String(msg.modelUsed).includes('pro') || String(msg.modelUsed).includes('4-neon') || String(msg.modelUsed).includes('4-carbon')
+                                msg.priorityUsed || String(msg.modelUsed).includes('pro') || String(msg.modelUsed).includes('4-neon') || String(msg.modelUsed).includes('4-carbon') || String(msg.modelUsed).includes('4-hydrogen')
                                   ? 'bg-amber-50 text-amber-900 border-amber-300'
                                   : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               }`}
@@ -3146,7 +3297,8 @@ export default function App() {
                               {getEstimatedClickCostBadge(
                                 msg.modelUsed,
                                 studentKeyTier,
-                                msg.priorityUsed
+                                msg.priorityUsed,
+                                msg.usage
                               )}
                               {msg.downgradedFromPaidModel
                                 ? ' (สลับโหมดฟรีออโต้)'
@@ -3779,7 +3931,7 @@ export default function App() {
                   ) : (
                     <span>
                       🟢 <strong>Free Tier (ใช้งานฟรี 0 บาท/คลิก)</strong> — แนะนำเลือก{' '}
-                      <strong>&ldquo;🚀 3.5 Flash-Lite&rdquo;</strong> หรือ{' '}
+                      <strong>&ldquo;🔄 อัตโนมัติ&rdquo;</strong> (ระบบสลับหาโควตาฟรีให้เอง) หรือ{' '}
                       <strong>&ldquo;💨 3.1 Flash-Lite&rdquo;</strong> จะลื่นที่สุดไม่ติดคิวตอนดึกค่ะ!
                     </span>
                   )}
@@ -3790,10 +3942,14 @@ export default function App() {
               <div className="space-y-2.5">
                 <h4 className="font-bold text-xs sm:text-sm text-emerald-800 uppercase tracking-wide flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  <span>โซนที่ 1: ท่อไวมาตรฐาน (คีย์ฟรี = 0 บาท/คลิก | คีย์ Paid = ประหยัดสุด 8–46 สตางค์/คลิก)</span>
+                  <span>
+                    {studentKeyTier === 'paid'
+                      ? 'เมนูคีย์ Paid: เรียงจากถูก → แพง (ราคาต่อคลิกโดยประมาณ ราคาจริงแจ้งใต้ทุกคำตอบ)'
+                      : 'เมนูคีย์ฟรี: ทุกรุ่น 0 บาท/คลิก (แต่ละรุ่นมีโควตาฟรีของตัวเอง)'}
+                  </span>
                 </h4>
                 <div className="space-y-2.5">
-                  {MODEL_CATALOG_GUIDE.filter((m) => m.zone === 'standard').map((item) => {
+                  {getMenuModels(studentKeyTier).map((item) => {
                     const isSelected = preferredModel === item.id;
                     return (
                       <div
@@ -3814,12 +3970,15 @@ export default function App() {
                             {item.badge}
                           </span>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                              {item.freePriceLabel}
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
-                              {item.paidPriceLabel}
-                            </span>
+                            {studentKeyTier === 'paid' ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                                💳 {getPaidPriceText(item)}
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                {item.freePriceLabel}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <p className="text-xs font-semibold text-indigo-700 mb-1">{item.speedTag}</p>
