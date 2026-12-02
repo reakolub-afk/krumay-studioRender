@@ -29,7 +29,7 @@ Vercel → โปรเจกต์ → **Settings → Environment Variables** �
 2. กด **New + → Web Service** → เลือก repo ของเว็บนี้
 3. ตั้งค่าดังนี้
    - **Name:** ตั้งชื่ออะไรก็ได้ เช่น `krumay-studio` (จะได้ลิงก์ `krumay-studio.onrender.com`)
-   - **Region:** `Singapore` (ใกล้ไทยที่สุด)
+   - **Region:** `Oregon (US West)` ⚠️ ห้ามเลือก Singapore — Google ปฏิเสธ IP ของ Render Singapore (User location is not supported)
    - **Runtime / Language:** `Node`
    - **Build Command:** `npm install --include=dev && npm run build`
    - **Start Command:** `npm start`

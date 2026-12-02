@@ -372,6 +372,17 @@ export default async function handler(req, res) {
           }
           const lowerErr = stepErrorText.toLowerCase();
 
+          // Google ปฏิเสธตามตำแหน่ง IP ของ "เซิร์ฟเวอร์เว็บ" (ไม่ใช่ของนักเรียน และไม่ใช่ปัญหาคีย์) → หยุดทันที บอกให้ชัด
+          if (provider === "aistudio" && lowerErr.includes("user location is not supported")) {
+            console.error("[location-blocked] Google rejected this server's IP location. Move the server region (e.g. Render Oregon).");
+            return res.status(503).json({
+              error:
+                "⚠️ ขณะนี้ Google ปฏิเสธการเชื่อมต่อจากเซิร์ฟเวอร์ของเว็บไซต์ (User location is not supported) " +
+                "— ไม่ใช่ปัญหาจากคีย์หรือเครื่องของคุณนะคะ ทีมงานกำลังย้ายเซิร์ฟเวอร์ กรุณาแจ้งครูเมย์ แล้วลองใหม่ภายหลังค่ะ",
+              code: "SERVER_LOCATION_BLOCKED",
+            });
+          }
+
           if (lowerErr.includes("api_key_http_referrer_blocked") || lowerErr.includes("referer")) {
             return res.status(400).json({
               error:

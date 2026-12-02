@@ -3,7 +3,7 @@ services:
     name: krumay-studio
     runtime: node
     plan: free
-    region: singapore
+    region: oregon # Singapore ถูก Google ปฏิเสธ (User location is not supported) → ใช้ Oregon (US West)
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
