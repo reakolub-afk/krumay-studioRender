@@ -279,15 +279,16 @@ export default async function handler(req, res) {
         : Math.min(remainingBudgetMs - 800, 20000);
 
       for (const apiKey of orderedKeys) {
+        // ⚠️ ตั้งแต่ปี 2026 Google AI Studio ออกคีย์แบบใหม่ขึ้นต้นด้วย "AQ." ทั้งหมด (Auth key)
+        // คีย์ AQ. จึงเป็นคีย์ AI Studio เป็นหลัก → ลอง AI Studio ก่อนเสมอ แล้วค่อยลอง Google Cloud (Vertex) เป็นทางสำรอง
         let providersToTry = ["aistudio"];
         const locked = providerLock.get(apiKey);
         if (locked) {
-          providersToTry = [locked];
-        } else if (plan.providerHint === "vertex") {
-          providersToTry = ["vertex", "aistudio"];
-        } else if (plan.providerHint === "auto_aq" || apiKey.startsWith("AQ.")) {
+          providersToTry = locked === "vertex" ? ["vertex", "aistudio"] : ["aistudio"];
+        } else if (plan.providerHint === "vertex" || plan.providerHint === "auto_aq" || apiKey.startsWith("AQ.")) {
           providersToTry = ["aistudio", "vertex"];
         }
+        let aiStudioError = null;
 
         let keyConfirmedDead = false;
         let stepStatus = 500;
@@ -345,6 +346,25 @@ export default async function handler(req, res) {
 
           stepStatus = resp.status;
           stepErrorText = data?.error?.message || `HTTP ${resp.status}`;
+          const lowerProviderErr = stepErrorText.toLowerCase();
+          const vertexApiDisabled =
+            provider === "vertex" &&
+            (lowerProviderErr.includes("has not been used in project") ||
+              lowerProviderErr.includes("it is disabled") ||
+              lowerProviderErr.includes("service_disabled") ||
+              lowerProviderErr.includes("aiplatform.googleapis.com"));
+          if (provider === "aistudio") {
+            aiStudioError = { status: resp.status, text: stepErrorText, data };
+          }
+          if (vertexApiDisabled) {
+            // ฝั่ง Google Cloud ไม่ได้เปิดใช้ (ปกติสำหรับคีย์ AI Studio) → ใช้ผลของ AI Studio แทน
+            if (pIdx < providersToTry.length - 1) continue;
+            if (aiStudioError) {
+              stepStatus = aiStudioError.status;
+              stepErrorText = aiStudioError.text;
+            }
+            break;
+          }
           try {
             stepErrorDetails = data?.error?.details ? JSON.stringify(data.error.details).slice(0, 1500) : "";
           } catch (_) {
@@ -367,6 +387,21 @@ export default async function handler(req, res) {
               stepErrorText.includes("UNAUTHENTICATED") ||
               lowerErr.includes("invalid authentication"));
 
+          if (
+            (resp.status === 401 || resp.status === 403) &&
+            (stepErrorText.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+              JSON.stringify(data?.error?.details || "").includes("ACCESS_TOKEN_TYPE_UNSUPPORTED")) &&
+            pIdx === providersToTry.length - 1
+          ) {
+            return res.status(400).json({
+              error:
+                "⚠️ Google ยังไม่ยอมรับคีย์แบบใหม่ (ขึ้นต้นด้วย AQ.) ของบัญชีนี้กับ Gemini API ค่ะ (ACCESS_TOKEN_TYPE_UNSUPPORTED)\n\n" +
+                "เป็นปัญหาฝั่ง Google ที่หลายคนเจอ ลองแก้ตามนี้: 1) สร้างโปรเจกต์ใหม่ใน aistudio.google.com/apikey แล้วสร้างคีย์ใหม่ " +
+                "2) ถ้ายังไม่ได้ ให้ผูกบัตรกับโปรเจกต์นั้น 3) ถ้ายังไม่ได้อีก ให้แจ้ง Google ที่ discuss.ai.google.dev แล้วใช้คีย์จากบัญชี Google อื่นไปก่อนค่ะ",
+              code: "INVALID_STUDENT_KEY",
+            });
+          }
+
           if (isKeyAuthRejected) {
             if (pIdx < providersToTry.length - 1) {
               continue;
@@ -384,12 +419,10 @@ export default async function handler(req, res) {
             if (suggestedModel && !attemptedModels.has(suggestedModel)) {
               modelCandidates.splice(i + 1, 0, suggestedModel);
             }
-            providerLock.set(apiKey, provider);
             break;
           }
 
           if (resp.status === 429 || resp.status === 403 || resp.status === 404 || resp.status === 503 || resp.status === 504) {
-            providerLock.set(apiKey, provider);
             break;
           }
         }

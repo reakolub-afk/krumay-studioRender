@@ -445,7 +445,8 @@ export async function verifyUniversalGeminiKey(rawKeyInput = "") {
       );
       clearTimeout(timer);
 
-      if (vResp.ok || vResp.status === 429 || vResp.status === 503) {
+      // นับว่าเป็นคีย์ Google Cloud ก็ต่อเมื่อ Vertex ตอบสำเร็จจริงเท่านั้น (429/503 ยังไม่ยืนยันอะไร)
+      if (vResp.ok) {
         const orderedVertex = [
           modelName,
           ...vertexTestModels.filter((m) => m !== modelName),
@@ -466,7 +467,10 @@ export async function verifyUniversalGeminiKey(rawKeyInput = "") {
       }
 
       const vData = await vResp.json().catch(() => ({}));
-      if (vData?.error?.message) lastErrorMsg = vData.error.message;
+      const vMsg = String(vData?.error?.message || "");
+      // ถ้าฝั่ง Google Cloud แค่ไม่ได้เปิดใช้ ให้แสดงข้อความของ AI Studio แทน (ตรงกับปัญหาจริงมากกว่า)
+      const vDisabled = /has not been used in project|it is disabled|service_disabled|aiplatform\.googleapis\.com/i.test(vMsg);
+      if (vMsg && !(vDisabled && lastErrorMsg)) lastErrorMsg = vMsg;
     } catch {
       // ลองตัวถัดไป
     }
@@ -636,7 +640,8 @@ export async function buildSmartModelPlan(apiKey, preferredModel = "smooth-lite-
   }
 
   return {
-    providerHint: cached?.provider || (apiKey.startsWith("AQ.") ? "vertex" : "aistudio"),
+    // คีย์ AQ. = คีย์แบบใหม่ของ AI Studio (ลอง AI Studio ก่อน แล้วค่อย Google Cloud)
+    providerHint: cached?.provider || (apiKey.startsWith("AQ.") ? "auto_aq" : "aistudio"),
     models: Array.from(new Set(desiredOrder)),
     isPaidVipMode,
     usePriorityTier,
